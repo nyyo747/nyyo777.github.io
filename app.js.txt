@@ -1,0 +1,195 @@
+// 간단한 localStorage 기반 저장 구조
+const STORAGE_KEY = 'env_study_data_v1';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  return raw ? JSON.parse(raw) : {};
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function getTodayKey() {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, '0');
+  const d = String(today.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+let data = loadData();
+const todayKey = getTodayKey();
+if (!data[todayKey]) {
+  data[todayKey] = { plans: [], env: [] };
+}
+
+// 오늘 공부 계획 추가
+const subjectInput = document.getElementById('subjectInput');
+const timeInput = document.getElementById('timeInput');
+const addPlanBtn = document.getElementById('addPlanBtn');
+const planList = document.getElementById('planList');
+
+function renderPlans() {
+  planList.innerHTML = '';
+  data[todayKey].plans.forEach((plan, index) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.textContent = `${plan.subject} - ${plan.time}시간`;
+    const delBtn = document.createElement('button');
+    delBtn.textContent = '삭제';
+    delBtn.addEventListener('click', () => {
+      data[todayKey].plans.splice(index, 1);
+      saveData(data);
+      renderPlans();
+      updateSummary();
+    });
+    li.appendChild(span);
+    li.appendChild(delBtn);
+    planList.appendChild(li);
+  });
+}
+
+addPlanBtn.addEventListener('click', () => {
+  const subject = subjectInput.value.trim();
+  const time = Number(timeInput.value);
+  if (!subject || !time) return;
+  data[todayKey].plans.push({ subject, time });
+  saveData(data);
+  subjectInput.value = '';
+  timeInput.value = '';
+  renderPlans();
+  updateSummary();
+});
+
+// 환경 실천
+const envDefaults = document.querySelectorAll('#envDefaults input[type="checkbox"]');
+const customEnvInput = document.getElementById('customEnvInput');
+const addEnvBtn = document.getElementById('addEnvBtn');
+const envList = document.getElementById('envList');
+
+let customEnvItems = [];
+
+function renderEnvList() {
+  envList.innerHTML = '';
+  customEnvItems.forEach((item) => {
+    const li = document.createElement('li');
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = data[todayKey].env.includes(item);
+    checkbox.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        if (!data[todayKey].env.includes(item)) {
+          data[todayKey].env.push(item);
+        }
+      } else {
+        data[todayKey].env = data[todayKey].env.filter((x) => x !== item);
+      }
+      saveData(data);
+      updateSummary();
+    });
+    label.appendChild(checkbox);
+    label.appendChild(document.createTextNode(' ' + item));
+    li.appendChild(label);
+    envList.appendChild(li);
+  });
+}
+
+addEnvBtn.addEventListener('click', () => {
+  const text = customEnvInput.value.trim();
+  if (!text) return;
+  customEnvItems.push(text);
+  customEnvInput.value = '';
+  renderEnvList();
+});
+
+// 환경 실천 저장 (기본 체크박스 기반)
+const saveEnvBtn = document.getElementById('saveEnvBtn');
+saveEnvBtn.addEventListener('click', () => {
+  const selected = [];
+  envDefaults.forEach((cb) => {
+    if (cb.checked) selected.push(cb.value);
+  });
+  // customEnvItems 중 체크된 것 포함은 renderEnvList에서 이미 동기화
+  data[todayKey].env = Array.from(new Set([...data[todayKey].env, ...selected]));
+  saveData(data);
+  updateSummary();
+});
+
+// 오늘 계획 저장 버튼 (이미 추가 시마다 저장되지만 메시지 느낌)
+const saveTodayPlanBtn = document.getElementById('saveTodayPlanBtn');
+saveTodayPlanBtn.addEventListener('click', () => {
+  alert('오늘 계획이 저장되었습니다');
+});
+
+// 요약
+const summaryStudy = document.getElementById('summaryStudy');
+const summaryEnv = document.getElementById('summaryEnv');
+const summarySentence = document.getElementById('summarySentence');
+
+function updateSummary() {
+  const plans = data[todayKey].plans;
+  const totalSubjects = plans.length;
+  const totalTime = plans.reduce((sum, p) => sum + p.time, 0);
+  const envCount = data[todayKey].env.length;
+
+  summaryStudy.textContent = `오늘 공부한 과목 수: ${totalSubjects}, 총 공부 시간: ${totalTime}시간`;
+  summaryEnv.textContent = `오늘 실천한 환경 항목 수: ${envCount}`;
+  summarySentence.textContent = `오늘은 ${totalSubjects}과목을 ${totalTime}시간 공부했고, 환경 실천 ${envCount}가지를 지켰어요.`;
+}
+
+// 지난 7일 기록
+const historyTableBody = document.querySelector('#historyTable tbody');
+const mostStudied = document.getElementById('mostStudied');
+
+function updateHistory() {
+  historyTableBody.innerHTML = '';
+  const subjectCount = {};
+  const today = new Date();
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const key = `${y}-${m}-${day}`;
+    const dayData = data[key];
+    if (!dayData) continue;
+
+    const plans = dayData.plans || [];
+    const envs = dayData.env || [];
+    const totalSubjects = plans.length;
+    const totalTime = plans.reduce((sum, p) => sum + p.time, 0);
+    const envCount = envs.length;
+
+    plans.forEach((p) => {
+      subjectCount[p.subject] = (subjectCount[p.subject] || 0) + p.time;
+    });
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${key}</td><td>${totalSubjects}</td><td>${totalTime}</td><td>${envCount}</td>`;
+    historyTableBody.appendChild(tr);
+  }
+
+  let maxSubject = '';
+  let maxTime = 0;
+  Object.entries(subjectCount).forEach(([subj, time]) => {
+    if (time > maxTime) {
+      maxTime = time;
+      maxSubject = subj;
+    }
+  });
+
+  if (maxSubject) {
+    mostStudied.textContent = `이 주에 가장 많이 공부한 과목: ${maxSubject} (${maxTime}시간)`;
+  } else {
+    mostStudied.textContent = '';
+  }
+}
+
+// 초기 렌더링
+renderPlans();
+updateSummary();
+updateHistory();

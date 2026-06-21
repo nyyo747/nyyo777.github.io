@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <title>오늘의 환경 공부 체크</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header>
+        <h1>오늘의 환경 공부 체크</h1>
+        <div class="auth">
+            <input type="email" id="email" placeholder="이메일" />
+            <input type="password" id="password" placeholder="비밀번호" />
+            <button id="loginBtn">로그인</button>
+        </div>
+    </header>
+
+    <main>
+        <section id="study-plan">
+            <h2>오늘 공부 계획</h2>
+            <div class="form-row">
+                <input type="text" id="subjectInput" placeholder="과목 이름" />
+                <input type="number" id="timeInput" placeholder="예상 시간(시간)" />
+                <button id="addPlanBtn">추가하기</button>
+            </div>
+            <ul id="planList"></ul>
+            <button id="saveTodayPlanBtn">오늘 계획 저장</button>
+        </section>
+
+        <section id="environment-actions">
+            <h2>오늘의 환경 실천</h2>
+            <div id="envDefaults">
+                <label><input type="checkbox" value="텀블러 사용하기" /> 텀블러 사용하기</label>
+                <label><input type="checkbox" value="분리수거 제대로 하기" /> 분리수거 제대로 하기</label>
+                <label><input type="checkbox" value="일회용 비닐/컵 줄이기" /> 일회용 비닐/컵 줄이기</label>
+                <label><input type="checkbox" value="대중교통 이용하기" /> 대중교통 이용하기</label>
+            </div>
+            <div class="form-row">
+                <input type="text" id="customEnvInput" placeholder="새 환경 실천 추가" />
+                <button id="addEnvBtn">추가</button>
+            </div>
+            <ul id="envList"></ul>
+            <button id="saveEnvBtn">환경 실천 저장</button>
+        </section>
+
+        <section id="today-summary">
+            <h2>오늘 요약</h2>
+            <p id="summaryStudy"></p>
+            <p id="summaryEnv"></p>
+            <p id="summarySentence"></p>
+        </section>
+
+        <section id="history">
+            <h2>지난 7일 기록</h2>
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th>날짜</th>
+                        <th>공부한 과목 수</th>
+                        <th>총 공부 시간</th>
+                        <th>환경 실천 수</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <p id="mostStudied"></p>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
